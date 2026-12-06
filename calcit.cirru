@@ -210,9 +210,9 @@
         'detect-global-fonts $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn detect-global-fonts ()
             js-cast
-              js/Promise.all $ js-array
-                phlox.core/ffi-load-font $ new FontFaceObserver "|Josefin Sans"
-                phlox.core/ffi-load-font $ new FontFaceObserver |Hind
+              js/Promise.all $ calcit.js/js-array
+                phlox.core/ffi-load-font $ calcit.js/new FontFaceObserver "|Josefin Sans"
+                phlox.core/ffi-load-font $ calcit.js/new FontFaceObserver |Hind
               , 'phlox.core/PromiseHost
           :examples $ []
           :schema $ quote $ Fn (-> phlox.core/PromiseHost) (:features :js-ffi)
