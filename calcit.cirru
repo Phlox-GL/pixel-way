@@ -35,15 +35,12 @@
                   :size $ [] 0 0
                   :on $ {} $ :touchmove
                     fn (e d!)
-                      hint-fn $ Fn JsObject
-                        Fn app.schema/GameOp $ -> Unit
-                        -> Unit
-                        :features :js-ffi
+                      hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
                       on-touch grids e d!
                 create-list :container
                   {} $ :position $ [] -380 -280
                   -> grids (map-indexed render-grid-row) (flatten-elements)
-                    map-indexed $ fn (idx x) ([] idx x)
+                    map-indexed $ fn (idx x) (child-pair idx x)
                 container
                   {} $ :position $ [] -400 -360
                   rect $ {}
@@ -52,10 +49,7 @@
                     :fill $ hslx 40 80 80
                     :on $ {} $ :pointerdown
                       fn (e d!)
-                        hint-fn $ Fn JsObject
-                          Fn app.schema/GameOp $ -> Unit
-                          -> Unit
-                          :features :js-ffi
+                        hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
                         on-reset d!
                   text $ {} (:text "|润!")
                     :position $ [] 8 4
@@ -83,12 +77,12 @@
         'event-coordinate $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn event-coordinate (event key)
             let
-                event-object $ ffi/expect-object |event event
-                data $ ffi/expect-object |event.data $ ffi/object-field |event event-object |data
-                global $ ffi/expect-object |event.data.global $ ffi/object-field |event.data data |global
-              ffi/expect-number |event.coordinate $ ffi/object-field |event.data.global global key
+                global $ -> event ffi-event-data ffi-global
+              if (= key |x) (ffi-object-x global)
+                if (= key |y) (ffi-object-y global)
+                  raise $ str "|[event-coordinate] unsupported coordinate key: " key
           :examples $ []
-          :schema $ quote $ Fn JsObject String (-> Number) (:features :js-ffi)
+          :schema $ quote $ Fn phlox-schema/PhloxPropValue String (-> Number) (:features :js-ffi)
         'flatten-elements $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn flatten-elements (xs)
             foldl xs ([])
@@ -117,17 +111,15 @@
                               > xi $ - x 4
                               > yi $ - y 4
                           , true $ >
-                            decode-map-as (js/Math.random) 'Number
+                            decode-map-as (js/Math.random) (quote Number)
                             , 0.64
-              d! $ app.schema/GameOp :reset x y $ app.updater/set-cell
-                decode-map-as grids $ List $ List app.schema/Cell
-                , 0 0 1
+                next-grids $ app.updater/set-cell
+                  decode-map-as grids $ List $ List app.schema/Cell
+                  , 0 0 1
+              d! :reset $ {} (:x x) (:y y) (:grids next-grids)
             , &unit
           :examples $ []
-          :schema $ quote $ Fn
-            Fn app.schema/GameOp $ -> Unit
-            -> Unit
-            :features :js-ffi
+          :schema $ quote $ Fn phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
         'on-touch $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-touch (grids e d!)
             let
@@ -147,66 +139,110 @@
                   not $ or
                     <
                       -
-                        decode-map-as (js/Math.ceil xi) 'Number
+                        decode-map-as (js/Math.ceil xi) (quote Number)
                         , xi
                       , gap
                     <
                       -
-                        decode-map-as (js/Math.ceil yi) 'Number
+                        decode-map-as (js/Math.ceil yi) (quote Number)
                         , yi
                       , gap
-                d! $ app.schema/GameOp :turn
-                  decode-map-as (js/Math.floor xi) 'Number
-                  decode-map-as (js/Math.floor yi) 'Number
+                d! :turn $ []
+                  decode-map-as (js/Math.floor xi) (quote Number)
+                  decode-map-as (js/Math.floor yi) (quote Number)
             , &unit
           :examples $ []
           :schema $ quote $ Fn
             List $ List app.schema/Cell
-            , JsObject
-              Fn app.schema/GameOp $ -> Unit
-              -> Unit
-              :features :js-ffi
+            , phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
         'render-grid-row $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-grid-row (yi xs)
             map-indexed xs $ fn (xi v)
               hint-fn $ Fn Number app.schema/Cell $ -> phlox.schema/PhloxElement
-              rect $ {}
-                :position $ [] (* xi 15) (* yi 15)
-                :size $ [] 14 14
-                :fill $ match v
-                  (Number n)
-                    if (= 1 n) (hslx 120 80 80) (hslx 0 0 70)
-                  (Bool b)
-                    if b (hslx 200 80 40) (hslx 200 60 20)
-                :on $ {}
-                  :pointerover $ if
-                    match v
-                      (Bool b) b
-                      (Number _) false
-                    fn (e d!)
-                      d! $ app.schema/GameOp :turn xi yi
-                    fn $ e d!
-                  :tap $ if
-                    match v
-                      (Bool b) b
-                      (Number _) false
-                    fn (e d!)
-                      d! $ app.schema/GameOp :turn xi yi
-                    fn $ e d!
+              let
+                  clickable? $ match v
+                    (Bool b) b
+                    (Number _) false
+                  noop $ fn (e d!)
+                    hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                    , &unit
+                  on-turn $ fn (e d!)
+                    hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                    d! :turn $ [] xi yi
+                  handler $ if clickable? on-turn noop
+                rect $ {}
+                  :position $ [] (* xi 15) (* yi 15)
+                  :size $ [] 14 14
+                  :fill $ match v
+                    (Number n)
+                      if (= 1 n) (hslx 120 80 80) (hslx 0 0 70)
+                    (Bool b)
+                      if b (hslx 200 80 40) (hslx 200 60 20)
+                  :on $ {} (:pointerover handler) (:tap handler)
           :examples $ []
           :schema $ quote $ Fn Number (List app.schema/Cell)
             -> $ List phlox.schema/PhloxElement
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.container
           :require
-            phlox.core :refer $ defcomp hslx rect circle text container graphics create-list
-            js-ffi.contract :as ffi
+            phlox.core :refer $ defcomp hslx rect circle text container graphics create-list child-pair ffi-event-data ffi-global ffi-object-x ffi-object-y
+            phlox.schema :as phlox-schema
     'app.main $ %{} 'FileEntry
       :defs $ {}
         '*store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *store schema/store
           :examples $ []
           :schema $ quote $ Ref schema/Store
+        'decode-cell $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-cell (v)
+            match (phlox-util/val->bool v)
+              (:some b)
+                Some $ assert-type b schema/Cell
+              (:none)
+                match (phlox-util/val->number v)
+                  (:some n)
+                    Some $ assert-type n schema/Cell
+                  (:none)
+                    assert-type None $ Option schema/Cell
+          :examples $ []
+          :schema $ quote $ Fn phlox-schema/PhloxPropValue
+            -> $ Option schema/Cell
+        'decode-grid $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-grid (v)
+            match (phlox-util/val->list v)
+              (:none) None
+              (:some rows)
+                let
+                    init $ Some $ []
+                  foldl rows init $ fn (acc item)
+                    match acc
+                      (:none) None
+                      (:some grid)
+                        match (decode-grid-row item)
+                          (:some row)
+                            Some $ append grid row
+                          (:none) None
+          :examples $ []
+          :schema $ quote $ Fn phlox-schema/PhloxPropValue
+            -> $ Option $ List (List schema/Cell)
+        'decode-grid-row $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-grid-row (v)
+            match (phlox-util/val->list v)
+              (:none) None
+              (:some items)
+                let
+                    init $ Some $ []
+                  foldl items init $ fn (acc item)
+                    match acc
+                      (:none) None
+                      (:some row)
+                        match (decode-cell item)
+                          (:some cell)
+                            Some $ append row cell
+                          (:none) None
+          :examples $ []
+          :schema $ quote $ Fn phlox-schema/PhloxPropValue
+            -> $ Option $ List schema/Cell
         'detect-global-fonts $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn detect-global-fonts ()
             js-cast
@@ -218,12 +254,55 @@
           :schema $ quote $ Fn (-> phlox.core/PromiseHost) (:features :js-ffi)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
+            match op
+              (:states _ _) &unit
+              (:op tag data-opt)
+                match tag
+                  :turn $ match data-opt
+                    (:some data)
+                      match (phlox-util/val->numbers data)
+                        (:some coords)
+                          match (nth coords 0)
+                            (:some xi)
+                              match (nth coords 1)
+                                (:some yi)
+                                  dispatch-game! $ schema/GameOp :turn xi yi
+                                (:none) &unit
+                            (:none) &unit
+                        (:none) &unit
+                    (:none) &unit
+                  :reset $ match data-opt
+                    (:some data)
+                      match (phlox-util/val->map data)
+                        (:some m)
+                          match (phlox-util/prop-number m :x)
+                            (:some x)
+                              match (phlox-util/prop-number m :y)
+                                (:some y)
+                                  match (phlox-util/prop m :grids)
+                                    (:some raw-grids)
+                                      match (decode-grid raw-grids)
+                                        (:some grids)
+                                          dispatch-game! $ schema/GameOp :reset x y grids
+                                        (:none) &unit
+                                    (:none) &unit
+                                (:none) &unit
+                            (:none) &unit
+                        (:none) &unit
+                    (:none) &unit
+                  :undulate $ dispatch-game! $ schema/GameOp :undulate
+                  _ &unit
+            , &unit
+          :examples $ []
+          :schema $ quote $ Fn phlox-schema/PhloxOp (-> Unit) (:features :io :js-ffi :state)
+        'dispatch-game! $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn dispatch-game! (op)
             let
                 next $ updater @*store op
               when (not= next @*store) (reset! *store next)
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/GameOp (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn schema/GameOp (-> Unit) (:features :state)
         'global-fonts $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def global-fonts (detect-global-fonts)
           :examples $ []
@@ -245,11 +324,15 @@
                 add-watch! *store :change $ fn (store prev) (render-app!)
                 render-app!
                 replace-control-loop! 8 on-control-event
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                let
+                    hud-ok! $ js-cast hud! $ Fn String String (-> Unit)
+                  hud-ok! |ok~ |Ok
+              let
+                  hud-err! $ js-cast hud! $ Fn String (JsNullish JsObject) (-> Unit)
+                hud-err! |error build-errors
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
             render! (comp-container @*store) dispatch! $ {}
@@ -257,7 +340,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'start-undulating! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn start-undulating! ()
-            dispatch! $ app.schema/GameOp :undulate
+            dispatch-game! $ app.schema/GameOp :undulate
             let
                 random $ decode-map-as (js/Math.random) 'Number
                 delay $ * 6000 $ decode-map-as
@@ -281,6 +364,8 @@
             |./calcit.build-errors :default build-errors
             |bottom-tip :default hud!
             touch-control.core :refer $ render-control! start-control-loop! replace-control-loop!
+            phlox.schema :as phlox-schema
+            phlox.util :as phlox-util
     'app.schema $ %{} 'FileEntry
       :defs $ {}
         'Cell $ %{} 'CodeEntry (:doc |)
