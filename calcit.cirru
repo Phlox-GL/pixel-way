@@ -35,7 +35,7 @@
                   :size $ [] 0 0
                   :on $ {} $ :touchmove
                     fn (e d!)
-                      hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                      fn-type $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
                       on-touch grids e d!
                 create-list :container
                   {} $ :position $ [] -380 -280
@@ -49,7 +49,7 @@
                     :fill $ hslx 40 80 80
                     :on $ {} $ :pointerdown
                       fn (e d!)
-                        hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                        fn-type $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
                         on-reset d!
                   text $ {} (:text "|润!")
                     :position $ [] 8 4
@@ -158,16 +158,16 @@
         'render-grid-row $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-grid-row (yi xs)
             map-indexed xs $ fn (xi v)
-              hint-fn $ Fn Number app.schema/Cell $ -> phlox.schema/PhloxElement
+              fn-type $ Fn Number app.schema/Cell $ -> phlox.schema/PhloxElement
               let
                   clickable? $ match v
                     (Bool b) b
                     (Number _) false
                   noop $ fn (e d!)
-                    hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                    fn-type $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
                     , &unit
                   on-turn $ fn (e d!)
-                    hint-fn $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
+                    fn-type $ Fn phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
                     d! :turn $ [] xi yi
                   handler $ if clickable? on-turn noop
                 rect $ {}
@@ -299,10 +299,10 @@
           :code $ quote $ defn dispatch-game! (op)
             let
                 next $ updater @*store op
-              when (not= next @*store) (reset! *store next)
+              when (not= next @*store) (reset! *store next) (render-app!)
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/GameOp (-> Unit) (:features :state)
+          :schema $ quote $ Fn schema/GameOp (-> Unit) (:features :io :state)
         'global-fonts $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def global-fonts (detect-global-fonts)
           :examples $ []
@@ -310,7 +310,6 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! () (; js/console.log PIXI)
             ffi-then global-fonts $ fn (e) (render-app!)
-            add-watch! *store :change $ fn (s p) (render-app!)
             render-control!
             start-control-loop! 8 on-control-event
             start-undulating!
@@ -320,10 +319,7 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (println "|Code updated.") (clear-phlox-caches!) (remove-watch! *store :change)
-                add-watch! *store :change $ fn (store prev) (render-app!)
-                render-app!
-                replace-control-loop! 8 on-control-event
+              do (println "|Code updated.") (clear-phlox-caches!) (render-app!) (replace-control-loop! 8 on-control-event)
                 let
                     hud-ok! $ js-cast hud! $ Fn String String (-> Unit)
                   hud-ok! |ok~ |Ok
@@ -351,7 +347,7 @@
                 , delay
               , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.main
           :require (|pixi.js :as PIXI)
@@ -484,7 +480,7 @@
           :code $ quote $ defn undulate-grids (grids x y)
             -> grids $ map-indexed $ fn (yi row)
               -> row $ map-indexed $ fn (xi cell)
-                hint-fn $ Fn Number app.schema/Cell (-> app.schema/Cell) (:features :js-ffi)
+                fn-type $ Fn Number app.schema/Cell (-> app.schema/Cell) (:features :js-ffi)
                 cond
                     and (< xi 3) (< yi 3)
                     , cell
