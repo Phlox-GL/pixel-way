@@ -3,28 +3,24 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :feature-policy $ {}
+    {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
       :modules $ [] |phlox/ |touch-control/
-      :type-slots $ {}
   :files $ {}
     'app.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $ .unwrap-or (get-env |mode) |release
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:title "|Pixel way") (:icon |http://cdn.tiye.me/logo/quamolit.png) (:storage-key |pixel-way)
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config
     'app.container $ %{} 'FileEntry
       :defs $ {}
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (store)
             let
                 grids $ :grids store
@@ -72,30 +68,26 @@
                         :font-size 48
                         :font-family "|Josefin Sans"
                   container $ {}
-          :examples $ []
           :schema $ quote $ Fn app.schema/Store (-> phlox.schema/PhloxElement) (:features :js-ffi)
-        'event-coordinate $ %{} 'CodeEntry (:doc |)
+        'event-coordinate $ %{} 'CodeEntry
           :code $ quote $ defn event-coordinate (event key)
             let
                 global $ -> event ffi-event-data ffi-global
               if (= key |x) (ffi-object-x global)
                 if (= key |y) (ffi-object-y global)
                   raise $ str "|[event-coordinate] unsupported coordinate key: " key
-          :examples $ []
           :schema $ quote $ Fn phlox-schema/PhloxPropValue String (-> Number) (:features :js-ffi)
-        'flatten-elements $ %{} 'CodeEntry (:doc |)
+        'flatten-elements $ %{} 'CodeEntry
           :code $ quote $ defn flatten-elements (xs)
             foldl xs ([])
               fn (acc row) (concat acc row)
-          :examples $ []
           :schema $ quote $ Fn
             List $ List phlox.schema/PhloxElement
             -> $ List phlox.schema/PhloxElement
-        'gap $ %{} 'CodeEntry (:doc |)
+        'gap $ %{} 'CodeEntry
           :code $ quote $ def gap (/ 1 15)
-          :examples $ []
           :schema $ quote Number
-        'on-reset $ %{} 'CodeEntry (:doc |)
+        'on-reset $ %{} 'CodeEntry
           :code $ quote $ defn on-reset (d!)
             let
                 x 60
@@ -118,9 +110,8 @@
                   , 0 0 1
               d! :reset $ {} (:x x) (:y y) (:grids next-grids)
             , &unit
-          :examples $ []
           :schema $ quote $ Fn phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
-        'on-touch $ %{} 'CodeEntry (:doc |)
+        'on-touch $ %{} 'CodeEntry
           :code $ quote $ defn on-touch (grids e d!)
             let
                 x $ - (event-coordinate e |x) 20
@@ -151,11 +142,10 @@
                   decode-map-as (js/Math.floor xi) (quote Number)
                   decode-map-as (js/Math.floor yi) (quote Number)
             , &unit
-          :examples $ []
           :schema $ quote $ Fn
             List $ List app.schema/Cell
             , phlox-schema/PhloxPropValue phlox-schema/PhloxDispatch (-> Unit) (:features :io :js-ffi :state)
-        'render-grid-row $ %{} 'CodeEntry (:doc |)
+        'render-grid-row $ %{} 'CodeEntry
           :code $ quote $ defn render-grid-row (yi xs)
             map-indexed xs $ fn (xi v)
               fn-type $ Fn Number app.schema/Cell $ -> phlox.schema/PhloxElement
@@ -179,21 +169,18 @@
                     (Bool b)
                       if b (hslx 200 80 40) (hslx 200 60 20)
                   :on $ {} (:pointerover handler) (:tap handler)
-          :examples $ []
           :schema $ quote $ Fn Number (List app.schema/Cell)
             -> $ List phlox.schema/PhloxElement
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.container
-          :require
-            phlox.core :refer $ defcomp hslx rect circle text container graphics create-list child-pair ffi-event-data ffi-global ffi-object-x ffi-object-y
-            phlox.schema :as phlox-schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.container $ :require
+          phlox.core :refer $ defcomp hslx rect circle text container graphics create-list child-pair ffi-event-data ffi-global ffi-object-x ffi-object-y
+          phlox.schema :as phlox-schema
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*store $ %{} 'CodeEntry (:doc |)
+        '*store $ %{} 'CodeEntry
           :code $ quote $ defref *store schema/store
-          :examples $ []
           :schema $ quote $ Ref schema/Store
-        'decode-cell $ %{} 'CodeEntry (:doc |)
+        'decode-cell $ %{} 'CodeEntry
           :code $ quote $ defn decode-cell (v)
             match (phlox-util/val->bool v)
               (:some b)
@@ -204,10 +191,9 @@
                     Some $ assert-type n schema/Cell
                   (:none)
                     assert-type None $ Option schema/Cell
-          :examples $ []
           :schema $ quote $ Fn phlox-schema/PhloxPropValue
             -> $ Option schema/Cell
-        'decode-grid $ %{} 'CodeEntry (:doc |)
+        'decode-grid $ %{} 'CodeEntry
           :code $ quote $ defn decode-grid (v)
             match (phlox-util/val->list v)
               (:none) None
@@ -222,10 +208,9 @@
                           (:some row)
                             Some $ append grid row
                           (:none) None
-          :examples $ []
           :schema $ quote $ Fn phlox-schema/PhloxPropValue
             -> $ Option $ List (List schema/Cell)
-        'decode-grid-row $ %{} 'CodeEntry (:doc |)
+        'decode-grid-row $ %{} 'CodeEntry
           :code $ quote $ defn decode-grid-row (v)
             match (phlox-util/val->list v)
               (:none) None
@@ -240,19 +225,17 @@
                           (:some cell)
                             Some $ append row cell
                           (:none) None
-          :examples $ []
           :schema $ quote $ Fn phlox-schema/PhloxPropValue
             -> $ Option $ List schema/Cell
-        'detect-global-fonts $ %{} 'CodeEntry (:doc |)
+        'detect-global-fonts $ %{} 'CodeEntry
           :code $ quote $ defn detect-global-fonts ()
             js-cast
               js/Promise.all $ calcit.js/js-array
                 phlox.core/ffi-load-font $ calcit.js/new FontFaceObserver "|Josefin Sans"
                 phlox.core/ffi-load-font $ calcit.js/new FontFaceObserver |Hind
               , 'phlox.core/PromiseHost
-          :examples $ []
           :schema $ quote $ Fn (-> phlox.core/PromiseHost) (:features :js-ffi)
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             match op
               (:states _ _) &unit
@@ -293,30 +276,26 @@
                   :undulate $ dispatch-game! $ schema/GameOp :undulate
                   _ &unit
             , &unit
-          :examples $ []
           :schema $ quote $ Fn phlox-schema/PhloxOp (-> Unit) (:features :io :js-ffi :state)
-        'dispatch-game! $ %{} 'CodeEntry (:doc |)
+        'dispatch-game! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch-game! (op)
             let
                 next $ updater @*store op
               when (not= next @*store) (reset! *store next) (render-app!)
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/GameOp (-> Unit) (:features :io :state)
-        'global-fonts $ %{} 'CodeEntry (:doc |)
+        'global-fonts $ %{} 'CodeEntry
           :code $ quote $ def global-fonts (detect-global-fonts)
-          :examples $ []
           :schema $ quote phlox.core/PromiseHost
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! () (; js/console.log PIXI)
             ffi-then global-fonts $ fn (e) (render-app!)
             render-control!
             start-control-loop! 8 on-control-event
             start-undulating!
             println "|App Started"
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (println "|Code updated.") (clear-phlox-caches!) (render-app!) (replace-control-loop! 8 on-control-event)
@@ -327,14 +306,12 @@
                   hud-err! $ js-cast hud! $ Fn String (JsNullish JsObject) (-> Unit)
                 hud-err! |error build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render! (comp-container @*store) dispatch! $ {}
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'start-undulating! $ %{} 'CodeEntry (:doc |)
+        'start-undulating! $ %{} 'CodeEntry
           :code $ quote $ defn start-undulating! ()
             dispatch-game! $ app.schema/GameOp :undulate
             let
@@ -346,50 +323,44 @@
                 fn () $ start-undulating!
                 , delay
               , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require (|pixi.js :as PIXI)
-            phlox.core :refer $ render! clear-phlox-caches! on-control-event ffi-then
-            app.container :refer $ comp-container
-            app.schema :as schema
-            app.updater :refer $ updater
-            |fontfaceobserver-es :default FontFaceObserver
-            app.config :refer $ dev?
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            touch-control.core :refer $ render-control! start-control-loop! replace-control-loop!
-            phlox.schema :as phlox-schema
-            phlox.util :as phlox-util
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require (|pixi.js :as PIXI)
+          phlox.core :refer $ render! clear-phlox-caches! on-control-event ffi-then
+          app.container :refer $ comp-container
+          app.schema :as schema
+          app.updater :refer $ updater
+          |fontfaceobserver-es :default FontFaceObserver
+          app.config :refer $ dev?
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          touch-control.core :refer $ render-control! start-control-loop! replace-control-loop!
+          phlox.schema :as phlox-schema
+          phlox.util :as phlox-util
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'Cell $ %{} 'CodeEntry (:doc |)
+        'Cell $ %{} 'CodeEntry
           :code $ quote $ defunion Cell Bool Number
-          :examples $ []
           :schema $ quote UnionDef
-        'GameOp $ %{} 'CodeEntry (:doc |)
+        'GameOp $ %{} 'CodeEntry
           :code $ quote $ defenum GameOp
             :reset Number Number $ List $ List app.schema/Cell
             :turn Number Number
             :undulate
-          :examples $ []
           :schema $ quote EnumDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store (:win? Bool) (:x Number) (:y Number)
             :grids $ List $ List app.schema/Cell
-          :examples $ []
           :schema $ quote StructDef
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :win? false :x 0 :y 0 :grids $ []
-          :examples $ []
           :schema $ quote Store
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema
     'app.updater $ %{} 'FileEntry
       :defs $ {}
-        'connected-at? $ %{} 'CodeEntry (:doc |)
+        'connected-at? $ %{} 'CodeEntry
           :code $ quote $ defn connected-at? (grid pos)
             match (load-in grid pos)
               (:none) false
@@ -397,7 +368,6 @@
                 match value
                   (Bool _) false
                   (Number n) (= n 1)
-          :examples $ []
           :schema $ quote $ Fn
             List $ List app.schema/Cell
             List Number
@@ -409,7 +379,6 @@
               nth xs $ .unwrap $ first pair
               fn (row)
                 nth row $ .unwrap $ last pair
-          :examples $ []
           :schema $ quote $ Fn
             List $ List app.schema/Cell
             List Number
@@ -423,17 +392,16 @@
                 load-in grid $ [] 0 0
               assert= None $ load-in grid $ [] 1 0
               assert= None $ load-in grid $ [] 0 3
-        'set-cell $ %{} 'CodeEntry (:doc |)
+        'set-cell $ %{} 'CodeEntry
           :code $ quote $ defn set-cell (grid y x value)
             assoc grid y $ assoc
               .unwrap $ nth grid y
               , x value
-          :examples $ []
           :schema $ quote $ Fn
             List $ List app.schema/Cell
             , Number Number app.schema/Cell
               -> $ List $ List app.schema/Cell
-        'turn-grids $ %{} 'CodeEntry (:doc |)
+        'turn-grids $ %{} 'CodeEntry
           :code $ quote $ defn turn-grids (store x y)
             let
                 grids $ :grids store
@@ -460,7 +428,6 @@
                       [] (dec yn) (dec xn)
                     &struct:assoc next-store :win? true
                     , next-store
-          :examples $ []
           :schema $ quote $ Fn app.schema/Store Number Number (-> app.schema/Store)
           :tests $ [] $ %{} 'TestEntry (:name |adjacency-and-win)
             :code $ quote $ let
@@ -476,7 +443,7 @@
               assert= (Some 1)
                 load-in (:grids middle) ([] 1 1)
               assert= true $ :win? won
-        'undulate-grids $ %{} 'CodeEntry (:doc |)
+        'undulate-grids $ %{} 'CodeEntry
           :code $ quote $ defn undulate-grids (grids x y)
             -> grids $ map-indexed $ fn (yi row)
               -> row $ map-indexed $ fn (xi cell)
@@ -500,13 +467,12 @@
                       (and (> x 0.5) (< x 0.52))
                         , true
                       true cell
-          :examples $ []
           :schema $ quote $ Fn
             List $ List app.schema/Cell
             , Number Number
               -> $ List $ List app.schema/Cell
               :features :js-ffi
-        'updater $ %{} 'CodeEntry (:doc |)
+        'updater $ %{} 'CodeEntry
           :code $ quote $ defn updater (store op)
             match op
               (:reset x y grid)
@@ -514,7 +480,6 @@
               (:turn x y) (turn-grids store x y)
               (:undulate)
                 if (:win? store) store $ &struct:assoc store :grids $ undulate-grids (:grids store) (:x store) (:y store)
-          :examples $ []
           :schema $ quote $ Fn app.schema/Store app.schema/GameOp (-> app.schema/Store)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater
